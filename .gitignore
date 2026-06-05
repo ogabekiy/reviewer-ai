@@ -1,0 +1,21 @@
+# Python virtual muhiti (Lokal paketlar)
+.venv/
+venv/
+ENV/
+
+# Jupyter Notebook kesh va vaqtincha fayllari
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+Untitled.ipynb
+
+# Sun'iy intellekt modeli va og'irlik qatlamlari (Juda og'ir fayllar)
+my_sentiment_model/
+results/
+checkpoint-*/
+
+# Datasetlar va xom ma'lumotlar (Odatda GitHub-ga yuklanmaydi)
+*.csv
+*.xlsx
+
+# Tizim fayllari (macOS uchun)
+.DS_Store
