@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReviewSentiment AI</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e2e;
+            color: #cdd6f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #313244;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 550px;
+            text-align: center;
+        }
+        h2 { color: #89b4fa; margin-bottom: 5px; }
+        .subtitle { color: #a6adc8; margin-bottom: 20px; font-size: 14px; }
+        textarea {
+            width: 100%;
+            height: 110px;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #45475a;
+            background-color: #1e1e2e;
+            color: #cdd6f4;
+            font-size: 16px;
+            resize: none;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+        .templates-section {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .templates-section p {
+            font-size: 14px;
+            color: #bac2de;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        .badge-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .badge {
+            font-size: 12px;
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid transparent;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .badge-positive {
+            background-color: rgba(166, 227, 161, 0.1);
+            color: #a6e3a1;
+            border-color: rgba(166, 227, 161, 0.3);
+        }
+        .badge-positive:hover {
+            background-color: rgba(166, 227, 161, 0.25);
+        }
+        .badge-negative {
+            background-color: rgba(243, 139, 168, 0.1);
+            color: #f38ba8;
+            border-color: rgba(243, 139, 168, 0.3);
+        }
+        .badge-negative:hover {
+            background-color: rgba(243, 139, 168, 0.25);
+        }
+        button {
+            background-color: #89b4fa;
+            color: #11111b;
+            border: none;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            width: 100%;
+        }
+        button:hover { background-color: #b4befe; }
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+        #result {
+            margin-top: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 14px;
+            border-radius: 8px;
+            display: none;
+        }
+        .show-result { display: block !important; background-color: #45475a; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ReviewSentiment AI 🤖</h2>
+    <div class="subtitle">DistilBERT fine-tuned model orqali hissiyotlar tahlili</div>
+    
+    <textarea id="reviewInput" placeholder="Inglizcha sharh matnini kiriting yoki pastdagi shablonlardan birini tanlang..."></textarea>
+    
+    <!-- Shablonlar bo'limi -->
+    <div class="templates-section">
+        <p>💡 Tezkor sinash uchun shablonlar (Ustiga bosing):</p>
+        <div class="badge-container">
+            <!-- Ijobiy shablonlar -->
+            <div class="badge badge-positive" onclick="setTemplate('This dress is absolutely beautiful, the fabric is so soft and fits perfectly!')">
+                👍 Beautiful dress & soft fabric
+            </div>
+            <div class="badge badge-positive" onclick="setTemplate('Great quality for the price. I highly recommend this online store to everyone.')">
+                👍 Great quality & recommend
+            </div>
+            <div class="badge badge-positive" onclick="setTemplate('I love the color! It looks exactly like the picture, very comfortable.')">
+                👍 Comfortable & looks like picture
+            </div>
+            
+            <!-- Salbiy shablonlar -->
+            <div class="badge badge-negative" onclick="setTemplate('Horrible quality. The zipper broke on the very first day of wearing it.')">
+                👎 Horrible quality & broken zipper
+            </div>
+            <div class="badge badge-negative" onclick="setTemplate('The sizing is completely wrong. It is way too small and tight.')">
+                👎 Wrong sizing & too small
+            </div>
+            <div class="badge badge-negative" onclick="setTemplate('Very cheap material, after the first wash it completely ruined.')">
+                👎 Cheap material & ruined after wash
+            </div>
+        </div>
+    </div>
+
+    <button id="analyzeBtn" onclick="checkSentiment()">Tahlil qilish</button>
+    <div id="result"></div>
+</div>
+
+<script>
+    const MIN_LOADING_TIME = 900;
+
+    function wait(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Shablon bosilganda faqat textarea ichiga matn yoziladi.
+    function setTemplate(text) {
+        document.getElementById("reviewInput").value = text;
+        const resultDiv = document.getElementById("result");
+        resultDiv.innerText = "";
+        resultDiv.className = "";
+    }
+
+    async function checkSentiment() {
+        const text = document.getElementById("reviewInput").value;
+        const resultDiv = document.getElementById("result");
+        const analyzeBtn = document.getElementById("analyzeBtn");
+        
+        if (!text.trim()) {
+            alert("Iltimos, sharh matnini kiriting yoki shablonlardan birini tanlang!");
+            return;
+        }
+
+        resultDiv.innerText = "Tahlil qilinmoqda...";
+        resultDiv.className = "show-result";
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerText = "Tahlil qilinmoqda...";
+
+        try {
+            const loadingDelay = wait(MIN_LOADING_TIME);
+            const response = await fetch("/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ review: text })
+            });
+            const data = await response.json();
+
+            await loadingDelay;
+
+            resultDiv.innerText = "Natija: " + data.sentiment;
+        } catch (error) {
+            await wait(MIN_LOADING_TIME);
+            resultDiv.innerText = "Xatolik! Backend server ishlayotganini tekshiring.";
+        } finally {
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerText = "Tahlil qilish";
+        }
+    }
+</script>
+
+</body>
+</html>
